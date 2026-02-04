@@ -590,7 +590,9 @@ const loadAllStatistics = async () => {
     stats.totalUsers = usersRes.data.userStats?.total_users || 0
     stats.totalOrders = salesRes.data.statusDistribution?.reduce((sum, item) => sum + item.count, 0) || 0
     stats.totalPointsSpent = salesRes.data.statusDistribution?.reduce((sum, item) => {
-      if (item.status === 'completed') return sum + (item.total_points || 0)
+      // 扣除积分的是所有非取消的订单（待处理、处理中、已发货、已完成）
+      // 只有取消的订单会退还积分
+      if (item.status !== 'cancelled') return sum + (item.total_points || 0)
       return sum
     }, 0) || 0
 

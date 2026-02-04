@@ -228,7 +228,7 @@ exports.getStatistics = async (req, res, next) => {
 
         // 订单状态分布
         const statusDistribution = await database.all(
-          `SELECT status, COUNT(*) as count
+          `SELECT status, COUNT(*) as count, SUM(total_points) as total_points
            FROM orders
            GROUP BY status`
         );
