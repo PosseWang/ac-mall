@@ -1,0 +1,174 @@
+### 企业内部福利商城 API 测试文件
+### 使用 REST Client 扩展或 curl 进行测试
+
+@baseUrl = http://localhost:3000/api
+@adminToken = 
+@userToken = 
+
+###############################################
+# 1. 认证接口测试
+###############################################
+
+### 1.1 管理员登录
+POST {{baseUrl}}/auth/login/admin
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "admin123"
+}
+
+### 1.2 用户登录
+POST {{baseUrl}}/auth/login/user
+Content-Type: application/json
+
+{
+  "username": "user1",
+  "password": "password1"
+}
+
+### 1.3 获取当前用户信息（需要token）
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{adminToken}}
+
+###############################################
+# 2. 分类管理接口测试
+###############################################
+
+### 2.1 获取所有分类（公开接口）
+GET {{baseUrl}}/categories
+
+### 2.2 获取分类详情
+GET {{baseUrl}}/categories/1
+
+### 2.3 创建分类（管理员）
+POST {{baseUrl}}/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "数码配件",
+  "description": "手机、电脑等数码配件",
+  "sort_order": 4
+}
+
+### 2.4 更新分类（管理员）
+PUT {{baseUrl}}/categories/4
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "数码配件",
+  "description": "手机、电脑等数码产品配件",
+  "sort_order": 4
+}
+
+### 2.5 删除分类（管理员）
+DELETE {{baseUrl}}/categories/4
+Authorization: Bearer {{adminToken}}
+
+###############################################
+# 3. 商品管理接口测试
+###############################################
+
+### 3.1 获取商品列表（公开接口）
+GET {{baseUrl}}/products
+
+### 3.2 获取商品列表（带分页）
+GET {{baseUrl}}/products?page=1&limit=10
+
+### 3.3 获取商品列表（带搜索）
+GET {{baseUrl}}/products?search=手机
+
+### 3.4 获取商品列表（带分类筛选）
+GET {{baseUrl}}/products?category=1
+
+### 3.5 获取商品列表（带排序）
+GET {{baseUrl}}/products?sort=points&order=asc
+
+### 3.6 获取商品详情
+GET {{baseUrl}}/products/1
+
+### 3.7 创建商品（管理员）
+POST {{baseUrl}}/products
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "iPhone 15 Pro",
+  "description": "最新款iPhone，性能强大",
+  "category_id": 1,
+  "points": 5000,
+  "stock": 10,
+  "image_url": "/uploads/iphone15.jpg"
+}
+
+### 3.8 更新商品（管理员）
+PUT {{baseUrl}}/products/1
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "iPhone 15 Pro Max",
+  "description": "最新款iPhone，性能强大，大屏幕",
+  "points": 6000,
+  "stock": 5
+}
+
+### 3.9 更新商品状态（管理员）- 下架
+PUT {{baseUrl}}/products/1/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "inactive"
+}
+
+### 3.10 更新商品状态（管理员）- 上架
+PUT {{baseUrl}}/products/1/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "active"
+}
+
+### 3.11 更新商品库存（管理员）
+PUT {{baseUrl}}/products/1/stock
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "stock": 20
+}
+
+### 3.12 删除商品（管理员）
+DELETE {{baseUrl}}/products/1
+Authorization: Bearer {{adminToken}}
+
+###############################################
+# 4. 权限测试
+###############################################
+
+### 4.1 用户尝试创建商品（应该失败）
+POST {{baseUrl}}/products
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "name": "测试商品",
+  "category_id": 1,
+  "points": 100,
+  "stock": 10
+}
+
+### 4.2 未登录尝试创建商品（应该失败）
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "name": "测试商品",
+  "category_id": 1,
+  "points": 100,
+  "stock": 10
+}

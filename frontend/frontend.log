@@ -1,0 +1,11 @@
+
+> internal-mall-frontend@1.0.0 dev
+> vite
+
+
+  VITE v5.4.21  ready in 179 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: use --host to expose
+4:43:49 PM [vite] hmr update /src/views/ServiceTest.vue
+4:43:50 PM [vite] hmr update /src/views/ServiceTest.vue

@@ -1,0 +1,98 @@
+### 购物车功能测试
+
+@baseUrl = http://localhost:3000/api
+@userToken = {{loginUser.response.body.data.token}}
+
+### 1. 用户登录 (获取token)
+# @name loginUser
+POST {{baseUrl}}/auth/login/user
+Content-Type: application/json
+
+{
+  "username": "user1",
+  "password": "password1"
+}
+
+### 2. 获取购物车
+GET {{baseUrl}}/cart
+Authorization: Bearer {{userToken}}
+
+### 3. 添加商品到购物车 (商品ID 1, 数量 2)
+POST {{baseUrl}}/cart
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "product_id": 1,
+  "quantity": 2
+}
+
+### 4. 再次添加相同商品 (应该增加数量)
+POST {{baseUrl}}/cart
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "product_id": 1,
+  "quantity": 1
+}
+
+### 5. 添加另一个商品
+POST {{baseUrl}}/cart
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "product_id": 2,
+  "quantity": 1
+}
+
+### 6. 更新购物车商品数量 (将购物车项ID 1 的数量改为 5)
+PUT {{baseUrl}}/cart/1
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "quantity": 5
+}
+
+### 7. 再次获取购物车查看结果
+GET {{baseUrl}}/cart
+Authorization: Bearer {{userToken}}
+
+### 8. 删除购物车中的某个商品 (购物车项ID 2)
+DELETE {{baseUrl}}/cart/2
+Authorization: Bearer {{userToken}}
+
+### 9. 批量删除购物车商品
+POST {{baseUrl}}/cart/batch-remove
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "ids": [1, 3]
+}
+
+### 10. 清空购物车
+DELETE {{baseUrl}}/cart
+Authorization: Bearer {{userToken}}
+
+### 11. 测试错误情况 - 添加不存在的商品
+POST {{baseUrl}}/cart
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "product_id": 9999,
+  "quantity": 1
+}
+
+### 12. 测试错误情况 - 添加数量超过库存
+POST {{baseUrl}}/cart
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "product_id": 1,
+  "quantity": 99999
+}
