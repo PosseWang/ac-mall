@@ -423,6 +423,15 @@ exports.getAllOrders = async (req, res, next) => {
       LIMIT ? OFFSET ?
     `, [...params, parseInt(limit), offset]);
 
+    // 获取每个订单的商品明细
+    for (const order of orders) {
+      const items = await database.all(
+        'SELECT * FROM order_items WHERE order_id = ?',
+        [order.id]
+      );
+      order.items = items;
+    }
+
     // 查询总数
     const countResult = await database.get(
       `SELECT COUNT(*) as total FROM orders o ${whereClause}`,

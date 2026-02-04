@@ -591,6 +591,7 @@ onMounted(() => {
   gap: 30px;
   margin-bottom: 20px;
   flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .user-detail {

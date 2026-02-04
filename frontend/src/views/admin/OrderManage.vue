@@ -64,7 +64,10 @@
           <div class="stats-bar">
             <el-statistic title="总订单数" :value="pagination.total" />
             <el-statistic title="待处理" :value="stats.pending" />
+            <el-statistic title="处理中" :value="stats.processing" />
+            <el-statistic title="已发货" :value="stats.shipped" />
             <el-statistic title="已完成" :value="stats.completed" />
+            <el-statistic title="已取消" :value="stats.cancelled" />
           </div>
 
           <!-- 订单列表 -->
@@ -90,6 +93,7 @@
                     :model-value="order.status"
                     size="small"
                     @change="(val) => handleStatusChange(order, val)"
+                    style="width: 100px;"
                   >
                     <el-option label="待处理" value="pending" />
                     <el-option label="处理中" value="processing" />
@@ -97,26 +101,6 @@
                     <el-option label="已完成" value="completed" />
                     <el-option label="已取消" value="cancelled" />
                   </el-select>
-                </div>
-              </div>
-
-              <!-- 订单商品列表 -->
-              <div class="order-products">
-                <div
-                  v-for="item in order.items"
-                  :key="item.id"
-                  class="product-item"
-                >
-                  <div class="product-info">
-                    <h4>{{ item.product_name }}</h4>
-                    <el-text type="info">数量：{{ item.quantity }}</el-text>
-                    <el-text type="info">单价：{{ item.points }} 积分</el-text>
-                  </div>
-                  <div class="product-subtotal">
-                    <el-text type="danger">
-                      小计：{{ item.subtotal_points }} 积分
-                    </el-text>
-                  </div>
                 </div>
               </div>
 
@@ -136,7 +120,7 @@
                 </div>
                 <div class="order-total">
                   <el-text type="danger" size="large">
-                    <strong>总计：{{ order.total_points }} 积分</strong>
+                    <strong>总计：<span class="points-wrapper">{{ order.total_points }} 积分</span></strong>
                   </el-text>
                   <el-button
                     size="small"
@@ -252,7 +236,10 @@ const queryParams = reactive({
 // 统计数据
 const stats = reactive({
   pending: 0,
+  processing: 0,
+  shipped: 0,
   completed: 0,
+  cancelled: 0,
   total: 0
 })
 
@@ -311,7 +298,10 @@ const loadOrders = async () => {
     // 计算统计数据
     stats.total = res.data.total
     stats.pending = res.data.orders.filter(o => o.status === 'pending').length
+    stats.processing = res.data.orders.filter(o => o.status === 'processing').length
+    stats.shipped = res.data.orders.filter(o => o.status === 'shipped').length
     stats.completed = res.data.orders.filter(o => o.status === 'completed').length
+    stats.cancelled = res.data.orders.filter(o => o.status === 'cancelled').length
   } catch (error) {
     console.error('获取订单列表失败:', error)
     ElMessage.error('获取订单列表失败')
@@ -336,6 +326,7 @@ const handleReset = () => {
 
 // 更新订单状态
 const handleStatusChange = async (order, newStatus) => {
+  const oldStatus = order.status
   const statusText = getStatusText(newStatus)
 
   try {
@@ -352,12 +343,11 @@ const handleStatusChange = async (order, newStatus) => {
     await updateOrderStatus(order.id, newStatus)
     ElMessage.success('订单状态已更新')
 
-    // 更新本地状态
-    order.status = newStatus
-    // 重新加载统计数据
+    // 重新加载列表以获取最新数据
     loadOrders()
   } catch (error) {
-    // 取消操作
+    // 取消操作，恢复原来的状态
+    order.status = oldStatus
   }
 }
 
@@ -519,34 +509,6 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
-.order-products {
-  padding: 15px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.product-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px;
-  background-color: #fafafa;
-  border-radius: 4px;
-}
-
-.product-info {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-}
-
-.product-info h4 {
-  margin: 0;
-  font-size: 14px;
-  color: #303133;
-}
-
 .order-address {
   display: flex;
   align-items: center;
@@ -581,6 +543,12 @@ onMounted(() => {
   width: 200px;
   text-align: right;
   display: inline-block;
+}
+
+.order-total .points-wrapper {
+  display: inline-block;
+  width: 80px;
+  text-align: left;
 }
 
 /* 订单详情对话框 */
