@@ -852,7 +852,6 @@ onMounted(() => {
 
 .main {
   height: calc(100vh - 60px);
-  border: 1px solid red;
   width: 1200px;
   margin: auto auto auto auto;
   display: flex;

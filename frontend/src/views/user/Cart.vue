@@ -1,156 +1,152 @@
 <template>
   <div class="cart-page">
-    <el-container>
+    <div>
       <!-- 顶部导航栏 -->
       <el-header class="header">
         <div class="header-content">
-          <div class="logo">
+          <div class="logo" @click="router.push('/')">
             <el-icon :size="24"><ShoppingBag /></el-icon>
             <span>企业福利商城</span>
           </div>
-          <div class="user-info">
-            <el-text>用户：{{ authStore.user?.username }}</el-text>
-            <el-tag type="warning" effect="dark">
-              <el-icon><Coin /></el-icon>
-              积分：{{ authStore.user?.points }}
-            </el-tag>
-            <el-button @click="router.push('/user/products')">商品列表</el-button>
-            <el-button @click="router.push('/user/orders')">我的订单</el-button>
-            <el-button @click="router.push('/user/profile')">个人中心</el-button>
-            <el-button type="danger" size="small" @click="handleLogout">
-              退出登录
+          <div class="nav-menu">
+            <el-button text @click="router.push('/user/products')">商品列表</el-button>
+            <el-button text @click="router.push('/user/cart')">
+              购物车
+              <el-badge :value="cartStore.itemCount" :hidden="cartStore.itemCount === 0" />
             </el-button>
+            <el-button text type="primary" @click="router.push('/user/orders')">我的订单</el-button>
+            <el-button text @click="router.push('/user/profile')">个人中心</el-button>
+            <el-button type="danger" size="small" @click="handleLogout">退出登录</el-button>
           </div>
         </div>
       </el-header>
 
       <!-- 主体内容 -->
       <el-main class="main">
-        <el-card v-loading="cartStore.loading">
-          <!-- 空购物车 -->
-          <div v-if="!cartStore.loading && cartStore.items.length === 0" class="empty-cart">
-            <el-empty description="购物车是空的" style="width: 100%; display: block;">
-              <el-button type="primary" @click="router.push('/user/products')">去逛逛</el-button>
-            </el-empty>
+        <!-- 购物车内容卡片 -->
+        <div class="card cart-content-card">
+          <div class="card-header">
+            <span class="card-title">购物车</span>
           </div>
-
-          <!-- 购物车列表 -->
-          <template v-else>
-            <!-- 头部操作栏 -->
-            <div class="cart-header">
-              <div class="header-left">
-                <el-checkbox v-model="selectAll" @change="handleSelectAll">全选</el-checkbox>
-                <el-text type="info">已选择 {{ selectedItems.length }} 件商品</el-text>
-              </div>
-              <div class="header-right">
-                <el-button type="danger" :disabled="selectedItems.length === 0" @click="handleBatchDelete">
-                  <el-icon><Delete /></el-icon>
-                  批量删除
-                </el-button>
-                <el-button type="warning" :disabled="cartStore.items.length === 0" @click="handleClearCart">
-                  <el-icon><Delete /></el-icon>
-                  清空购物车
-                </el-button>
-              </div>
+          <div class="card-body">
+            <!-- 空购物车 -->
+            <div v-if="!cartStore.loading && cartStore.items.length === 0" class="empty-cart">
+              <el-empty description="购物车是空的">
+                <el-button type="primary" @click="router.push('/user/products')">去逛逛</el-button>
+              </el-empty>
             </div>
 
-            <!-- 购物车商品列表 -->
-            <div class="cart-items">
-              <div
-                v-for="item in cartStore.items"
-                :key="item.id"
-                class="cart-item"
-                :class="{ 'item-disabled': !item.is_available || !item.is_stock_enough }"
-              >
-                <el-checkbox v-model="item.selected" @change="updateSelection" />
-
-                <div class="item-image">
-                  <el-image
-                    :src="item.image_url || '/placeholder.png'"
-                    fit="cover"
-                    style="width: 100px; height: 100px;"
-                  >
-                    <template #error>
-                      <div class="image-slot">
-                        <el-icon :size="40"><Picture /></el-icon>
-                      </div>
-                    </template>
-                  </el-image>
+            <!-- 购物车列表 -->
+            <template v-else>
+              <!-- 头部操作栏 -->
+              <div class="cart-header">
+                <div class="header-left">
+                  <el-checkbox v-model="selectAll" @change="handleSelectAll">全选</el-checkbox>
+                  <span class="info-text">已选择 {{ selectedItems.length }} 件商品</span>
                 </div>
-
-                <div class="item-info">
-                  <h3 class="item-name">{{ item.product_name }}</h3>
-                  <el-tag v-if="!item.is_available" type="danger" size="small">商品已下架</el-tag>
-                  <el-tag v-else-if="!item.is_stock_enough" type="warning" size="small">库存不足</el-tag>
-                </div>
-
-                <div class="item-points">
-                  <el-text type="danger">{{ item.points }} 积分</el-text>
-                </div>
-
-                <div class="item-quantity">
-                  <el-input-number
-                    v-model="item.quantity"
-                    :min="1"
-                    :max="item.stock"
-                    :disabled="!item.is_available || item.stock === 0"
-                    @change="(val) => handleQuantityChange(item, val)"
-                  />
-                  <el-text v-if="!item.is_stock_enough" type="danger" size="small">
-                    库存仅剩 {{ item.stock }} 件
-                  </el-text>
-                </div>
-
-                <div class="item-subtotal">
-                  <el-text type="danger" size="large">
-                    小计：{{ item.subtotal }} 积分
-                  </el-text>
-                </div>
-
-                <div class="item-actions">
-                  <el-button type="danger" link @click="handleDelete(item)">
+                <div class="header-right">
+                  <el-button type="danger" :disabled="selectedItems.length === 0" @click="handleBatchDelete">
                     <el-icon><Delete /></el-icon>
-                    删除
+                    批量删除
+                  </el-button>
+                  <el-button type="warning" :disabled="cartStore.items.length === 0" @click="handleClearCart">
+                    <el-icon><Delete /></el-icon>
+                    清空购物车
                   </el-button>
                 </div>
               </div>
-            </div>
 
-            <!-- 底部结算栏 -->
-            <div class="cart-footer">
-              <div class="footer-left">
-                <el-text>已选商品</el-text>
-                <el-text type="danger" size="large">
-                  <strong>{{ selectedItems.length }}</strong> 件
-                </el-text>
-                <el-divider direction="vertical" />
-                <el-text>合计：</el-text>
-                <el-text type="danger" size="large" class="total-points">
-                  <strong>{{ selectedTotalPoints }}</strong> 积分
-                </el-text>
+              <!-- 购物车商品列表 -->
+              <div class="cart-items">
+                <div
+                  v-for="item in cartStore.items"
+                  :key="item.id"
+                  class="cart-item"
+                  :class="{ 'item-disabled': !item.is_available || !item.is_stock_enough }"
+                >
+                  <el-checkbox v-model="item.selected" @change="updateSelection" />
+
+                  <div class="item-image">
+                    <el-image
+                      :src="item.image_url || '/placeholder.png'"
+                      fit="cover"
+                      style="width: 100px; height: 100px;"
+                    >
+                      <template #error>
+                        <div class="image-slot">
+                          <el-icon :size="40"><Picture /></el-icon>
+                        </div>
+                      </template>
+                    </el-image>
+                  </div>
+
+                  <div class="item-info">
+                    <h3 class="item-name">{{ item.product_name }}</h3>
+                    <el-tag v-if="!item.is_available" type="danger" size="small">商品已下架</el-tag>
+                    <el-tag v-else-if="!item.is_stock_enough" type="warning" size="small">库存不足</el-tag>
+                  </div>
+
+                  <div class="item-points">
+                    <span class="points-text">{{ item.points }} 积分</span>
+                  </div>
+
+                  <div class="item-quantity">
+                    <el-input-number
+                      v-model="item.quantity"
+                      :min="1"
+                      :max="item.stock"
+                      :disabled="!item.is_available || item.stock === 0"
+                      @change="(val) => handleQuantityChange(item, val)"
+                    />
+                    <span v-if="!item.is_stock_enough" class="stock-warning-text">
+                      库存仅剩 {{ item.stock }} 件
+                    </span>
+                  </div>
+
+                  <div class="item-subtotal">
+                    <span class="subtotal-text">小计：{{ item.subtotal }} 积分</span>
+                  </div>
+
+                  <div class="item-actions">
+                    <el-button type="danger" link @click="handleDelete(item)">
+                      <el-icon><Delete /></el-icon>
+                      删除
+                    </el-button>
+                  </div>
+                </div>
               </div>
-              <div class="footer-right">
-                <el-button type="primary" size="large" :disabled="availableSelectedItems.length === 0" @click="handleCheckout">
-                  <el-icon><ShoppingCart /></el-icon>
-                  去结算
-                </el-button>
+
+              <!-- 底部结算栏 -->
+              <div class="cart-footer">
+                <div class="footer-left">
+                  <span>已选商品</span>
+                  <span class="selected-count-text">
+                    <strong>{{ selectedItems.length }}</strong> 件
+                  </span>
+                  <el-divider direction="vertical" />
+                  <span>合计：</span>
+                  <span class="total-points-text">
+                    <strong>{{ selectedTotalPoints }}</strong> 积分
+                  </span>
+                </div>
+                <div class="footer-right">
+                  <el-button type="primary" size="large" :disabled="availableSelectedItems.length === 0" @click="handleCheckout">
+                    <el-icon><ShoppingCart /></el-icon>
+                    去结算
+                  </el-button>
+                </div>
               </div>
-            </div>
-          </template>
-        </el-card>
+            </template>
+          </div>
+        </div>
 
         <!-- 余额不足提示 -->
-        <el-alert
-          v-if="selectedTotalPoints > authStore.user?.points"
-          title="积分不足"
-          type="error"
-          :closable="false"
-          style="margin-top: 20px"
-        >
-          您的积分余额为 {{ authStore.user?.points }}，当前需要 {{ selectedTotalPoints }} 积分
-        </el-alert>
+        <div v-if="selectedTotalPoints > authStore.user?.points" class="alert-box alert-error">
+          <span>积分不足</span>
+          <span>您的积分余额为 {{ authStore.user?.points }}，当前需要 {{ selectedTotalPoints }} 积分</span>
+        </div>
       </el-main>
-    </el-container>
+    </div>
 
     <!-- 地址选择对话框 -->
     <el-dialog
@@ -168,12 +164,12 @@
             <el-radio :value="addr.id" class="address-radio">
               <div class="address-content">
                 <div class="address-header">
-                  <el-text strong>{{ addr.receiver_name }}</el-text>
-                  <el-text type="info">{{ addr.phone }}</el-text>
+                  <span class="address-name">{{ addr.receiver_name }}</span>
+                  <span class="info-text">{{ addr.phone }}</span>
                   <el-tag v-if="addr.is_default" type="warning" size="small">默认</el-tag>
                 </div>
                 <div class="address-detail">
-                  <Location />
+                  <el-icon><Location /></el-icon>
                   <span>{{ addr.province }}{{ addr.city }}{{ addr.district }}{{ addr.detail }}</span>
                 </div>
               </div>
@@ -183,10 +179,10 @@
       </div>
 
       <div class="address-summary">
-        <el-text>商品数量：{{ availableSelectedItems.length }} 件</el-text>
-        <el-text type="danger" size="large">
+        <span>商品数量：{{ availableSelectedItems.length }} 件</span>
+        <span class="total-points-text">
           合计：<strong>{{ selectedTotalPoints }}</strong> 积分
-        </el-text>
+        </span>
       </div>
 
       <template #footer>
@@ -213,12 +209,9 @@ import { useOrderStore } from '@/stores/order'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   ShoppingBag,
-  Coin,
-  Back,
   Delete,
   Picture,
   ShoppingCart,
-  Plus,
   Location
 } from '@element-plus/icons-vue'
 import { getAddresses } from '@/api/address'
@@ -417,7 +410,7 @@ const handleLogout = async () => {
     })
 
     await authStore.logout()
-    router.push('/')
+    router.push('/user/login')
   } catch (e) {
     // 取消登出
   }
@@ -431,7 +424,7 @@ onMounted(async () => {
 
 <style scoped>
 .cart-page {
-  min-height: 100vh;
+  height: 100vh;
   background-color: #f5f5f5;
 }
 
@@ -445,6 +438,8 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin: 0 auto;
+  padding: 0 20px;
 }
 
 .logo {
@@ -453,32 +448,98 @@ onMounted(async () => {
   gap: 10px;
   font-size: 20px;
   font-weight: bold;
-  color: #409EFF;
+  color: #67C23A;
+  cursor: pointer;
 }
 
-.user-info {
+.nav-menu {
   display: flex;
   align-items: center;
   gap: 15px;
 }
 
 .main {
+  height: calc(100vh - 60px);
+  width: 1200px;
+  margin: auto auto auto auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 通用卡片样式 */
+.card {
+  background: #ffffff;
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 20px;
+  border-bottom: 1px solid #ebeef5;
+  box-sizing: border-box;
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.card-body {
   padding: 20px;
-  max-width: 1400px;
-  margin: 0 auto;
+  height: calc(100% - 57px);
+  overflow-y: auto;
 }
 
-/* 确保 el-card body 使用全宽 */
-.main :deep(.el-card) {
-  width: 100%;
+/* 购物车内容卡片 */
+.cart-content-card {
+  height: 100%;
+  box-sizing: border-box;
 }
 
-.main :deep(.el-card__body) {
-  width: 100%;
-  padding: 20px;
+/* 通用文本样式 */
+.info-text {
+  font-size: 13px;
+  color: #909399;
 }
 
-/* 空购物车容器，保持宽度一致 */
+.points-text {
+  color: #F56C6C;
+  font-weight: 500;
+}
+
+.subtotal-text {
+  color: #F56C6C;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.selected-count-text {
+  color: #F56C6C;
+  font-size: 18px;
+}
+
+.total-points-text {
+  color: #F56C6C;
+  font-size: 20px;
+}
+
+.stock-warning-text {
+  color: #F56C6C;
+  font-size: 12px;
+}
+
+/* 空购物车 */
 .empty-cart {
   width: 100%;
   min-height: 400px;
@@ -486,31 +547,6 @@ onMounted(async () => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-}
-
-/* 深度选择器覆盖 el-empty 内部样式 */
-.empty-cart :deep(.el-empty) {
-  width: 100%;
-  padding: 40px 20px;
-  box-sizing: border-box;
-}
-
-/* 关键：移除内部容器的宽度限制 */
-.empty-cart :deep(.el-empty__wrap) {
-  width: 100%;
-  max-width: 100% !important;  /* 强制移除 max-width 限制 */
-  margin: 0 auto;
-}
-
-.empty-cart :deep(.el-empty__image) {
-  width: 160px;
-  height: 160px;
-  margin: 0 auto;
-}
-
-.empty-cart :deep(.el-empty__description) {
-  margin-top: 10px;
-  text-align: center;
 }
 
 .cart-header {
@@ -593,12 +629,8 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px;
-  background-color: #fff;
+  padding: 20px 0;
   border-top: 1px solid #eee;
-  position: sticky;
-  bottom: 0;
-  z-index: 10;
 }
 
 .footer-left {
@@ -607,11 +639,95 @@ onMounted(async () => {
   gap: 10px;
 }
 
-.total-points {
-  font-size: 20px;
+/* 提示框样式 */
+.alert-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 4px;
+  margin-top: 20px;
+}
+
+.alert-error {
+  background-color: #FEF0F0;
+  border: 1px solid #FBC4C4;
+  color: #F56C6C;
+}
+
+/* 地址选择对话框 */
+.address-list {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.address-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.address-item {
+  padding: 12px;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  transition: all 0.3s;
+}
+
+.address-item:hover {
+  border-color: #67C23A;
+  background-color: #f0f9ff;
+}
+
+.address-radio {
+  width: 100%;
+}
+
+.address-content {
+  margin-left: 8px;
+  width: 100%;
+}
+
+.address-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.address-name {
+  font-weight: 600;
+  color: #303133;
+}
+
+.address-detail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #606266;
+  font-size: 14px;
+}
+
+.address-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 0;
+  border-top: 1px solid #eee;
+  margin-top: 15px;
 }
 
 @media (max-width: 768px) {
+  .nav-menu {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .nav-menu .el-button {
+    font-size: 12px;
+  }
+
   .cart-item {
     grid-template-columns: auto 1fr auto;
     grid-template-rows: auto auto auto;
@@ -643,98 +759,5 @@ onMounted(async () => {
     flex-direction: column;
     gap: 15px;
   }
-}
-
-/* 地址选择对话框 */
-.address-list {
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.address-group {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-}
-
-.address-item {
-  padding: 12px;
-  border: 1px solid #eee;
-  border-radius: 4px;
-  transition: all 0.3s;
-}
-
-.address-item:hover {
-  border-color: #409EFF;
-  background-color: #f0f9ff;
-}
-
-.address-radio {
-  width: 100%;
-}
-
-.address-content {
-  margin-left: 8px;
-  width: 100%;
-}
-
-.address-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.address-detail {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #606266;
-  font-size: 14px;
-}
-
-.address-summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 15px 0;
-  border-top: 1px solid #eee;
-  margin-top: 15px;
-}
-</style>
-
-<!-- 全局样式：覆盖空购物车宽度 -->
-<style>
-.empty-cart {
-  width: 100% !important;
-  min-height: 400px;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-.empty-cart .el-empty {
-  width: 100% !important;
-  padding: 40px 20px !important;
-  box-sizing: border-box !important;
-}
-
-.empty-cart .el-empty__wrap {
-  width: 100% !important;
-  max-width: 100% !important;
-  margin: 0 auto !important;
-}
-
-.empty-cart .el-empty__image {
-  width: 160px;
-  height: 160px;
-  margin: 0 auto;
-}
-
-.empty-cart .el-empty__description {
-  margin-top: 10px;
-  text-align: center;
 }
 </style>
