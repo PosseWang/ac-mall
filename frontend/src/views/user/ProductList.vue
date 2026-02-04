@@ -188,7 +188,6 @@
             <el-image
               :src="currentProduct.image_url || '/placeholder.png'"
               fit="contain"
-              style="width: 100%; height: 320px;"
             >
               <template #error>
                 <div class="image-slot-large">
@@ -206,7 +205,7 @@
               <span>积分</span>
             </div>
 
-            <el-descriptions :column="1" border size="small" style="margin: 12px 0;">
+            <el-descriptions class="detail-info" :column="1" border size="small">
               <el-descriptions-item label="分类">
                 {{ currentProduct.category_name }}
               </el-descriptions-item>
@@ -774,12 +773,18 @@ onMounted(() => {
 /* 第一层：左边图片、右边商品信息和描述 */
 .detail-layer-1 {
   align-items: stretch;
+  height: 320px;
 }
 
 .detail-layer-1 .layer-left {
   flex: 0 0 340px;
   display: flex;
   flex-direction: column;
+  height: 100%;
+}
+
+.detail-layer-1 .layer-left .el-image {
+  height: 100% !important;
 }
 
 .detail-layer-1 .layer-right {
@@ -787,12 +792,14 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  height: 100%;
 }
 
 .detail-layer-1 .layer-right h2 {
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 18px;
   color: #303133;
+  flex: 0 0 auto;
 }
 
 .detail-points {
@@ -802,13 +809,19 @@ onMounted(() => {
   padding: 10px;
   background-color: #FEF0F0;
   border-radius: 6px;
-  margin-bottom: 6px;
+  flex: 0 0 auto;
 }
 
 .points-large {
   font-size: 24px;
   font-weight: bold;
   color: #F56C6C;
+}
+
+/* 详细信息区域 - 能够扩展填充剩余空间 */
+.detail-layer-1 .detail-info {
+  flex: 1 1 auto;
+  overflow-y: auto;
 }
 
 /* 第二层：只放评价 */
@@ -840,12 +853,17 @@ onMounted(() => {
   padding: 12px;
   background-color: #fafafa;
   border-radius: 8px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .detail-description h4 {
   font-size: 14px;
   margin: 0 0 8px;
   color: #303133;
+  flex: 0 0 auto;
 }
 
 .detail-description p {
@@ -853,6 +871,8 @@ onMounted(() => {
   line-height: 1.6;
   color: #606266;
   margin: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
 }
 
 /* 评价区域样式（第二层全宽） */
