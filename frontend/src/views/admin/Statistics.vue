@@ -171,6 +171,9 @@ const stats = reactive({
 
 const salesChartType = ref('amount')
 
+// 保存销售数据
+let salesChartData = null
+
 // 图表实例
 let salesChart = null
 let orderStatusChart = null
@@ -197,36 +200,48 @@ const initSalesChart = (data) => {
   const amounts = data.dailySales?.map(item => item.total_points || 0) || []
   const counts = data.dailySales?.map(item => item.order_count || 0) || []
 
+  // 根据当前选择的类型显示对应的系列
+  const showAmount = salesChartType.value === 'amount'
+  const showCount = salesChartType.value === 'count'
+
   const option = {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' }
     },
     legend: {
-      data: ['积分消耗', '订单数']
+      data: ['积分消耗', '订单数'],
+      selectedMode: false,
+      selected: {
+        '积分消耗': showAmount,
+        '订单数': showCount
+      },
+      bottom: 10
     },
     grid: {
       left: '3%',
       right: '4%',
-      bottom: '3%',
-      containLabel: true
+      bottom: '80px',
+      containLabel: false
     },
     xAxis: {
       type: 'category',
       boundaryGap: false,
       data: dates,
-      axisLabel: { rotate: 45 }
+      axisLabel: { rotate: 45, bottom: 10 }
     },
     yAxis: [
       {
         type: 'value',
         name: '积分',
-        position: 'left'
+        position: 'left',
+        show: showAmount
       },
       {
         type: 'value',
         name: '订单数',
-        position: 'right'
+        position: 'right',
+        show: showCount
       }
     ],
     series: [
@@ -271,17 +286,20 @@ const initOrderStatusChart = (data) => {
   const option = {
     tooltip: {
       trigger: 'item',
-      formatter: '{a} <br/>{b}: {c} ({d}%)'
+      formatter: '{a} <br/>{b}: {c} ({d}%)',
+      confine: true
     },
     legend: {
-      orient: 'vertical',
-      left: 'left'
+      orient: 'horizontal',
+      bottom: '5%',
+      left: 'center'
     },
     series: [
       {
         name: '订单状态',
         type: 'pie',
         radius: ['40%', '70%'],
+        center: ['50%', '45%'],
         avoidLabelOverlap: false,
         itemStyle: {
           borderRadius: 10,
@@ -290,7 +308,16 @@ const initOrderStatusChart = (data) => {
         },
         label: {
           show: true,
-          formatter: '{b}: {c}'
+          formatter: '{b}: {c}',
+          rotate: 45,
+          alignTo: 'labelLine',
+          bleedMargin: 10
+        },
+        labelLine: {
+          show: true,
+          length: 15,
+          length2: 10,
+          smooth: false
         },
         emphasis: {
           label: {
@@ -535,7 +562,14 @@ const getTypeName = (type) => {
 // 加载销售数据
 const loadSalesData = async () => {
   try {
+    // 如果已有数据，直接使用
+    if (salesChartData) {
+      initSalesChart(salesChartData)
+      return
+    }
+    // 否则从服务器获取
     const res = await getStatistics('sales')
+    salesChartData = res.data
     initSalesChart(res.data)
   } catch (error) {
     console.error('加载销售数据失败:', error)
@@ -563,6 +597,9 @@ const loadAllStatistics = async () => {
     // 获取商品总数
     const productsRes = await getProducts({ limit: 1 })
     stats.totalProducts = productsRes.data.total || 0
+
+    // 保存销售数据
+    salesChartData = salesRes.data
 
     // 初始化图表
     await nextTick()

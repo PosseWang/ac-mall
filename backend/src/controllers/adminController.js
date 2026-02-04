@@ -216,13 +216,13 @@ exports.getStatistics = async (req, res, next) => {
         // 销售统计
         const salesData = await database.all(
           `SELECT
-            DATE(created_at) as date,
+            strftime('%m-%d', created_at) as date,
             COUNT(*) as order_count,
             SUM(total_points) as total_points
            FROM orders
            WHERE status IN ('completed', 'shipped', 'processing')
-           GROUP BY DATE(created_at)
-           ORDER BY date DESC
+           GROUP BY strftime('%m-%d', created_at)
+           ORDER BY date ASC
            LIMIT 30`
         );
 
@@ -279,12 +279,12 @@ exports.getStatistics = async (req, res, next) => {
         // 积分变化趋势（最近30天）
         const pointsTrend = await database.all(
           `SELECT
-            DATE(created_at) as date,
+            strftime('%m-%d', created_at) as date,
             SUM(CASE WHEN points > 0 THEN points ELSE 0 END) as earned,
             SUM(CASE WHEN points < 0 THEN ABS(points) ELSE 0 END) as spent
            FROM point_history
-           GROUP BY DATE(created_at)
-           ORDER BY date DESC
+           GROUP BY strftime('%m-%d', created_at)
+           ORDER BY date ASC
            LIMIT 30`
         );
 
