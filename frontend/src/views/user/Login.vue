@@ -49,14 +49,14 @@
       <div class="test-accounts">
         <el-divider>测试账号</el-divider>
         <div class="account-list">
-          <el-tag 
-            v-for="account in testAccounts" 
+          <el-tag
+            v-for="account in testAccounts"
             :key="account.username"
             class="account-tag"
             type="info"
             @click="fillAccount(account)"
           >
-            {{ account.username }} / {{ account.password }} (积分: {{ account.points }})
+            {{ account.username }} / {{ account.password }}
           </el-tag>
         </div>
       </div>

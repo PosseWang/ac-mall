@@ -644,11 +644,22 @@ const loadAddresses = async () => {
 // 显示地址对话框
 const showAddressDialog = (address = null) => {
   if (address) {
+    // 判断是2级地区（直辖市）还是3级地区（普通省份）
+    // 当 province === city 时，说明是直辖市，只有2级
+    let regionArray
+    if (address.province === address.city) {
+      // 直辖市：2级结构 [北京市, 朝阳区]
+      regionArray = [address.province, address.district]
+    } else {
+      // 普通省份：3级结构 [广东省, 广州市, 天河区]
+      regionArray = [address.province, address.city, address.district]
+    }
+
     Object.assign(addressForm, {
       id: address.id,
       receiver_name: address.receiver_name,
       phone: address.phone,
-      region: [address.province, address.city, address.district],
+      region: regionArray,
       province: address.province,
       city: address.city,
       district: address.district,
