@@ -4,17 +4,16 @@
       <!-- 顶部导航栏 -->
       <el-header class="header">
         <div class="header-content">
-          <div class="logo">
-            <el-icon :size="24"><ShoppingBag /></el-icon>
-            <span>企业福利商城 - 管理后台</span>
+          <div class="logo" @click="router.push('/admin/dashboard')">
+            <el-icon :size="24"><Setting /></el-icon>
+            <span>管理后台</span>
           </div>
           <div class="admin-info">
-            <el-text>管理员：{{ authStore.user?.username }}</el-text>
-            <el-button type="primary" @click="router.push('/admin/dashboard')">
-              <el-icon><Back /></el-icon>
-              返回首页
-            </el-button>
             <el-button @click="router.push('/admin/products')">商品管理</el-button>
+            <el-button type="primary" @click="router.push('/admin/orders')">订单管理</el-button>
+            <el-button @click="router.push('/admin/users')">用户管理</el-button>
+            <el-button @click="router.push('/admin/statistics')">数据统计</el-button>
+            <el-text>管理员：{{ authStore.user?.username }}</el-text>
             <el-button type="danger" size="small" @click="handleLogout">
               退出登录
             </el-button>
@@ -156,11 +155,11 @@
             v-model:current-page="pagination.page"
             v-model:page-size="pagination.limit"
             :total="pagination.total"
-            :page-sizes="[10, 20, 50]"
-            layout="total, sizes, prev, pager, next"
+            :page-sizes="[10, 20, 50, 100]"
+            layout="total, sizes, prev, pager, next, jumper"
             @size-change="loadOrders"
             @current-change="loadOrders"
-            style="margin-top: 30px; justify-content: center"
+            style="margin-top: 20px; justify-content: flex-end"
           />
         </el-card>
       </el-main>
@@ -227,8 +226,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  ShoppingBag,
-  Back,
+  Setting,
   Search,
   Location
 } from '@element-plus/icons-vue'
@@ -405,8 +403,15 @@ onMounted(() => {
 
 <style scoped>
 .order-manage {
-  min-height: 100vh;
+  height: 100vh;
   background-color: #f5f5f5;
+  overflow-y: scroll;
+}
+
+.order-manage .el-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .header {
@@ -427,19 +432,41 @@ onMounted(() => {
   gap: 10px;
   font-size: 20px;
   font-weight: bold;
-  color: #409EFF;
+  color: #67C23A;
+  cursor: pointer;
 }
 
 .admin-info {
   display: flex;
   align-items: center;
   gap: 15px;
+  flex-wrap: wrap;
 }
 
 .main {
   padding: 20px;
-  max-width: 1400px;
+  width: 1400px;
   margin: 0 auto;
+  flex: 1;
+  overflow: hidden;
+}
+
+.main .el-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.main .el-card .el-card__body {
+  flex: 1;
+  overflow: auto;
+}
+
+.order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
 }
 
 .filter-bar {
@@ -456,6 +483,7 @@ onMounted(() => {
   display: flex;
   gap: 30px;
   margin-bottom: 20px;
+  justify-content: flex-end;
 }
 
 .order-list {
@@ -532,16 +560,27 @@ onMounted(() => {
 
 .order-footer {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   padding-top: 12px;
   border-top: 1px solid #eee;
+  gap: 20px;
+}
+
+.order-remark {
+  flex: 1;
 }
 
 .order-total {
   display: flex;
   align-items: center;
   gap: 20px;
+  margin-left: auto;
+}
+
+.order-total .el-text {
+  width: 200px;
+  text-align: right;
+  display: inline-block;
 }
 
 /* 订单详情对话框 */

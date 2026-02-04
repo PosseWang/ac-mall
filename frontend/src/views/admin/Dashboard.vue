@@ -4,11 +4,15 @@
       <!-- 顶部导航栏 -->
       <el-header class="header">
         <div class="header-content">
-          <div class="logo">
+          <div class="logo" @click="router.push('/admin/dashboard')">
             <el-icon :size="24"><Setting /></el-icon>
             <span>管理后台</span>
           </div>
           <div class="user-info">
+            <el-button @click="router.push('/admin/products')">商品管理</el-button>
+            <el-button @click="router.push('/admin/orders')">订单管理</el-button>
+            <el-button @click="router.push('/admin/users')">用户管理</el-button>
+            <el-button @click="router.push('/admin/statistics')">数据统计</el-button>
             <el-text>管理员：{{ authStore.user?.username }}</el-text>
             <el-button type="danger" size="small" @click="handleLogout">
               退出登录
@@ -93,8 +97,9 @@ const handleLogout = async () => {
 
 <style scoped>
 .admin-layout {
-  min-height: 100vh;
+  height: 100vh;
   background-color: #f5f5f5;
+  overflow-y: scroll;
 }
 
 .header {
@@ -116,6 +121,7 @@ const handleLogout = async () => {
   font-size: 20px;
   font-weight: bold;
   color: #67C23A;
+  cursor: pointer;
 }
 
 .user-info {
@@ -126,6 +132,8 @@ const handleLogout = async () => {
 
 .main {
   padding: 20px;
+  width: 1400px;
+  margin: 0 auto;
 }
 
 .menu-card {

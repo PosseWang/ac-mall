@@ -142,24 +142,29 @@ const handleRemove = () => {
   align-items: center;
   justify-content: center;
   color: var(--el-text-color-secondary);
+  padding: 8px;
+  box-sizing: border-box;
 }
 
 .upload-icon-large {
-  font-size: 28px;
+  font-size: 24px;
   color: var(--el-text-color-secondary);
-  margin-bottom: 8px;
-}
-
-.upload-text {
-  font-size: 14px;
   margin-bottom: 4px;
 }
 
-.upload-tip {
+.upload-text {
   font-size: 12px;
+  margin-bottom: 2px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.upload-tip {
+  font-size: 10px;
   color: var(--el-text-color-placeholder);
   text-align: center;
-  padding: 0 10px;
+  padding: 0 4px;
+  line-height: 1.2;
 }
 
 .image-preview {
@@ -207,7 +212,7 @@ const handleRemove = () => {
 }
 
 .is-loading {
-  font-size: 28px;
+  font-size: 24px;
   color: var(--el-color-primary);
   animation: rotating 2s linear infinite;
 }

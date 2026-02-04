@@ -4,14 +4,15 @@
       <!-- 顶部导航栏 -->
       <el-header class="header">
         <div class="header-content">
-          <div class="logo">
+          <div class="logo" @click="$router.push('/admin/dashboard')">
             <el-icon :size="24"><Setting /></el-icon>
-            <span>商品管理</span>
+            <span>管理后台</span>
           </div>
           <div class="user-info">
-            <el-button type="primary" link @click="$router.push('/admin/dashboard')">
-              返回后台首页
-            </el-button>
+            <el-button type="primary" @click="$router.push('/admin/products')">商品管理</el-button>
+            <el-button @click="$router.push('/admin/orders')">订单管理</el-button>
+            <el-button @click="$router.push('/admin/users')">用户管理</el-button>
+            <el-button @click="$router.push('/admin/statistics')">数据统计</el-button>
             <el-text>管理员：{{ authStore.user?.username }}</el-text>
             <el-button type="danger" size="small" @click="handleLogout">
               退出登录
@@ -121,7 +122,7 @@
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="280" fixed="right">
+            <el-table-column label="操作" width="200">
               <template #default="{ row }">
                 <el-button 
                   size="small" 
@@ -167,7 +168,7 @@
             :page-sizes="[10, 20, 50, 100]"
             layout="total, sizes, prev, pager, next, jumper"
             @size-change="handleQuery"
-            @current-change="handleQuery"
+            @current-change="loadData"
             style="margin-top: 20px; justify-content: flex-end"
           />
         </el-card>
@@ -539,8 +540,15 @@ onMounted(() => {
 
 <style scoped>
 .product-manage {
-  min-height: 100vh;
+  height: 100vh;
   background-color: #f5f5f5;
+  overflow-y: scroll;
+}
+
+.product-manage .el-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .header {
@@ -562,16 +570,34 @@ onMounted(() => {
   font-size: 20px;
   font-weight: bold;
   color: #67C23A;
+  cursor: pointer;
 }
 
 .user-info {
   display: flex;
   align-items: center;
   gap: 15px;
+  flex-wrap: wrap;
 }
 
 .main {
   padding: 20px;
+  width: 1400px;
+  margin: 0 auto;
+  flex: 1;
+  overflow: hidden;
+}
+
+.main .el-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.main .el-card .el-table {
+  flex: 1;
+  overflow: auto;
 }
 
 .toolbar {

@@ -4,19 +4,16 @@
       <!-- 顶部导航栏 -->
       <el-header class="header">
         <div class="header-content">
-          <div class="logo">
-            <el-icon :size="24"><DataAnalysis /></el-icon>
-            <span>数据统计中心</span>
+          <div class="logo" @click="router.push('/admin/dashboard')">
+            <el-icon :size="24"><Setting /></el-icon>
+            <span>管理后台</span>
           </div>
           <div class="admin-info">
-            <el-text>管理员：{{ authStore.user?.username }}</el-text>
-            <el-button type="primary" @click="router.push('/admin/dashboard')">
-              <el-icon><Back /></el-icon>
-              返回首页
-            </el-button>
             <el-button @click="router.push('/admin/products')">商品管理</el-button>
             <el-button @click="router.push('/admin/orders')">订单管理</el-button>
             <el-button @click="router.push('/admin/users')">用户管理</el-button>
+            <el-button type="primary" @click="router.push('/admin/statistics')">数据统计</el-button>
+            <el-text>管理员：{{ authStore.user?.username }}</el-text>
             <el-button type="danger" size="small" @click="handleLogout">
               退出登录
             </el-button>
@@ -149,8 +146,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  DataAnalysis,
-  Back,
+  Setting,
   User,
   List,
   Coin,
@@ -627,8 +623,9 @@ onUnmounted(() => {
 
 <style scoped>
 .statistics-page {
-  min-height: 100vh;
+  height: 100vh;
   background-color: #f5f5f5;
+  overflow-y: scroll;
 }
 
 .header {
@@ -641,9 +638,6 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  max-width: 1600px;
-  margin: 0 auto;
-  padding: 0 20px;
 }
 
 .logo {
@@ -652,7 +646,8 @@ onUnmounted(() => {
   gap: 10px;
   font-size: 20px;
   font-weight: bold;
-  color: #E6A23C;
+  color: #67C23A;
+  cursor: pointer;
 }
 
 .admin-info {
@@ -664,7 +659,7 @@ onUnmounted(() => {
 
 .main {
   padding: 20px;
-  max-width: 1600px;
+  width: 1400px;
   margin: 0 auto;
 }
 
