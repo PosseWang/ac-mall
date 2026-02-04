@@ -16,6 +16,7 @@
             </el-button>
             <el-button text @click="router.push('/user/orders')">我的订单</el-button>
             <el-button text @click="router.push('/user/profile')">个人中心</el-button>
+            <span class="username-display">{{ authStore.user?.username }}</span>
             <el-button type="danger" size="small" @click="handleLogout">退出登录</el-button>
           </div>
         </div>
@@ -178,63 +179,69 @@
       v-model="detailVisible"
       :title="currentProduct?.name"
       width="800px"
+      class="product-detail-dialog"
     >
       <div v-if="currentProduct" class="product-detail">
-        <div class="detail-left">
-          <el-image 
-            :src="currentProduct.image_url || '/placeholder.png'" 
-            fit="contain"
-            style="width: 100%; height: 400px;"
-          >
-            <template #error>
-              <div class="image-slot-large">
-                <el-icon :size="100"><Picture /></el-icon>
-              </div>
-            </template>
-          </el-image>
-        </div>
-        
-        <div class="detail-right">
-          <h2>{{ currentProduct.name }}</h2>
-          
-          <div class="detail-points">
-            <el-icon :size="24" color="#F56C6C"><Coin /></el-icon>
-            <span class="points-large">{{ currentProduct.points }}</span>
-            <span>积分</span>
+        <!-- 第一层：左边商品图，右边商品名称、积分、详细信息、商品描述 -->
+        <div class="detail-layer-1">
+          <div class="layer-left">
+            <el-image
+              :src="currentProduct.image_url || '/placeholder.png'"
+              fit="contain"
+              style="width: 100%; height: 320px;"
+            >
+              <template #error>
+                <div class="image-slot-large">
+                  <el-icon :size="100"><Picture /></el-icon>
+                </div>
+              </template>
+            </el-image>
           </div>
-          
-          <el-descriptions :column="1" border style="margin: 20px 0;">
-            <el-descriptions-item label="商品分类">
-              {{ currentProduct.category_name }}
-            </el-descriptions-item>
-            <el-descriptions-item label="库存数量">
-              <el-text :type="currentProduct.stock > 0 ? 'success' : 'danger'">
-                {{ currentProduct.stock }}
-              </el-text>
-            </el-descriptions-item>
-            <el-descriptions-item label="已售数量">
-              {{ currentProduct.sales }}
-            </el-descriptions-item>
-          </el-descriptions>
-          
-          <div class="detail-description">
-            <h3>商品描述</h3>
-            <p>{{ currentProduct.description }}</p>
-          </div>
+          <div class="layer-right">
+            <h2>{{ currentProduct.name }}</h2>
 
-          <!-- 评价区域 -->
-          <div class="detail-reviews">
-            <div class="review-header">
-              <div class="rating-display">
+            <div class="detail-points">
+              <el-icon :size="22" color="#F56C6C"><Coin /></el-icon>
+              <span class="points-large">{{ currentProduct.points }}</span>
+              <span>积分</span>
+            </div>
+
+            <el-descriptions :column="1" border size="small" style="margin: 12px 0;">
+              <el-descriptions-item label="分类">
+                {{ currentProduct.category_name }}
+              </el-descriptions-item>
+              <el-descriptions-item label="库存">
+                <el-text :type="currentProduct.stock > 0 ? 'success' : 'danger'">
+                  {{ currentProduct.stock }}
+                </el-text>
+              </el-descriptions-item>
+              <el-descriptions-item label="已售">
+                {{ currentProduct.sales }}
+              </el-descriptions-item>
+              <el-descriptions-item label="评分">
                 <el-rate
                   v-model="currentProduct.rating"
                   disabled
                   show-score
                   score-template="{value}分"
+                  size="small"
                 />
-                <el-text type="info" size="small">
-                  ({{ currentProduct.review_count || 0 }}条评价)
-                </el-text>
+              </el-descriptions-item>
+            </el-descriptions>
+
+            <div class="detail-description">
+              <h4>商品描述</h4>
+              <p>{{ currentProduct.description }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第二层：商品评价 -->
+        <div class="detail-layer-2">
+          <div class="detail-reviews">
+            <div class="review-header">
+              <div class="rating-display">
+                <span class="review-count">{{ currentProduct.review_count || 0 }}条评价</span>
               </div>
               <el-button type="primary" size="small" @click="showReviewDialog">
                 <el-icon><Star /></el-icon>
@@ -242,49 +249,41 @@
               </el-button>
             </div>
 
-            <!-- 评价列表 -->
             <div v-loading="reviewsLoading" class="reviews-list">
               <el-empty v-if="!reviewsLoading && reviews.length === 0" description="暂无评价" />
               <div v-for="review in reviews" :key="review.id" class="review-item">
-                <div class="review-header">
+                <div class="review-item-header">
                   <div class="reviewer-info">
-                    <el-text strong>{{ review.username }}</el-text>
-                    <el-rate
-                      v-model="review.rating"
-                      disabled
-                      size="small"
-                    />
+                    <span class="reviewer-name">{{ review.username }}</span>
+                    <el-rate v-model="review.rating" disabled size="small" />
                   </div>
-                  <el-text type="info" size="small">
-                    {{ formatDate(review.created_at) }}
-                  </el-text>
+                  <span class="review-date">{{ formatDate(review.created_at) }}</span>
                 </div>
-                <el-text>{{ review.content }}</el-text>
+                <p class="review-content">{{ review.content }}</p>
               </div>
             </div>
           </div>
+        </div>
 
-          <div class="detail-actions">
-            <el-button
-              type="success"
-              size="large"
-              style="flex: 1"
-              :disabled="currentProduct.stock <= 0"
-              @click="handleAddToCart(currentProduct)"
-            >
-              <el-icon><ShoppingCart /></el-icon>
-              加入购物车
-            </el-button>
-            <el-button
-              type="primary"
-              size="large"
-              style="flex: 1"
-              :disabled="currentProduct.stock <= 0 || currentProduct.points > authStore.user?.points"
-              @click="handleExchange(currentProduct)"
-            >
-              {{ currentProduct.stock <= 0 ? '已售罄' : (currentProduct.points > authStore.user?.points ? '积分不足' : '立即兑换') }}
-            </el-button>
-          </div>
+        <!-- 第三层：两个按钮 -->
+        <div class="detail-layer-3">
+          <el-button
+            type="success"
+            size="large"
+            :disabled="currentProduct.stock <= 0"
+            @click="handleAddToCart(currentProduct)"
+          >
+            <el-icon><ShoppingCart /></el-icon>
+            加入购物车
+          </el-button>
+          <el-button
+            type="primary"
+            size="large"
+            :disabled="currentProduct.stock <= 0 || currentProduct.points > authStore.user?.points"
+            @click="handleExchange(currentProduct)"
+          >
+            {{ currentProduct.stock <= 0 ? '已售罄' : (currentProduct.points > authStore.user?.points ? '积分不足' : '立即兑换') }}
+          </el-button>
         </div>
       </div>
     </el-dialog>
@@ -608,7 +607,20 @@ onMounted(() => {
 .nav-menu {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 30px;
+}
+
+.nav-menu .el-button {
+  min-width: 80px;
+  justify-content: center;
+}
+
+.username-display {
+  color: #67C23A;
+  font-weight: 500;
+  font-size: 14px;
+  min-width: 80px;
+  text-align: center;
 }
 
 .main {
@@ -748,59 +760,69 @@ onMounted(() => {
 /* 商品详情对话框 */
 .product-detail {
   display: flex;
-  gap: 30px;
+  flex-direction: column;
+  gap: 15px;
 }
 
-.detail-left {
+/* 通用层样式 */
+.detail-layer-1,
+.detail-layer-2 {
+  display: flex;
+  gap: 15px;
+}
+
+/* 第一层：左边图片、右边商品信息和描述 */
+.detail-layer-1 {
+  align-items: stretch;
+}
+
+.detail-layer-1 .layer-left {
+  flex: 0 0 340px;
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-layer-1 .layer-right {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.detail-right {
-  flex: 1;
-}
-
-.detail-right h2 {
-  margin: 0 0 20px 0;
-  font-size: 24px;
+.detail-layer-1 .layer-right h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
   color: #303133;
 }
 
 .detail-points {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 15px;
+  gap: 6px;
+  padding: 10px;
   background-color: #FEF0F0;
-  border-radius: 8px;
-  margin-bottom: 20px;
+  border-radius: 6px;
+  margin-bottom: 6px;
 }
 
 .points-large {
-  font-size: 32px;
+  font-size: 24px;
   font-weight: bold;
   color: #F56C6C;
 }
 
-.detail-description {
-  margin-top: 20px;
+/* 第二层：只放评价 */
+.detail-layer-2 {
+  display: block;
 }
 
-.detail-description h3 {
-  font-size: 16px;
-  margin-bottom: 10px;
-  color: #303133;
-}
-
-.detail-description p {
-  font-size: 14px;
-  line-height: 1.6;
-  color: #606266;
-}
-
-.detail-actions {
+/* 第三层：两个按钮 */
+.detail-layer-3 {
   display: flex;
-  gap: 15px;
-  margin-top: 20px;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #eee;
+  justify-content: flex-end;
 }
 
 .image-slot-large {
@@ -810,58 +832,116 @@ onMounted(() => {
   height: 100%;
   color: #ccc;
   background-color: #f5f5f5;
+  border-radius: 4px;
 }
 
-/* 评价区域样式 */
+/* 商品描述样式（现在在第一层右边的最后） */
+.detail-description {
+  padding: 12px;
+  background-color: #fafafa;
+  border-radius: 8px;
+}
+
+.detail-description h4 {
+  font-size: 14px;
+  margin: 0 0 8px;
+  color: #303133;
+}
+
+.detail-description p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #606266;
+  margin: 0;
+}
+
+/* 评价区域样式（第二层全宽） */
 .detail-reviews {
-  margin-top: 25px;
-  padding-top: 25px;
-  border-top: 1px solid #eee;
+  padding: 12px;
+  background-color: #fafafa;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
 }
 
 .review-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #eee;
 }
 
 .rating-display {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+
+.review-count {
+  font-size: 13px;
+  color: #909399;
 }
 
 .reviews-list {
-  max-height: 400px;
+  max-height: 150px;
   overflow-y: auto;
+  flex: 1;
 }
 
 .review-item {
-  padding: 15px;
+  padding: 10px;
   border: 1px solid #eee;
-  border-radius: 8px;
-  margin-bottom: 12px;
-  background-color: #fafafa;
+  border-radius: 6px;
+  margin-bottom: 8px;
+  background-color: #fff;
 }
 
-.review-item .review-header {
-  margin-bottom: 10px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #eee;
+.review-item:last-child {
+  margin-bottom: 0;
+}
+
+.review-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
 }
 
 .reviewer-info {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+
+.reviewer-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.review-date {
+  font-size: 12px;
+  color: #909399;
+}
+
+.review-content {
+  font-size: 13px;
+  color: #606266;
+  line-height: 1.5;
+  margin: 0;
 }
 
 @media (max-width: 768px) {
-  .product-detail {
+  .detail-layer-1 {
     flex-direction: column;
   }
-  
+
+  .detail-layer-1 .layer-left {
+    flex: none;
+  }
+
   .product-grid {
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   }

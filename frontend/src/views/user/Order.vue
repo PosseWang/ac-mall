@@ -16,6 +16,7 @@
             </el-button>
             <el-button text type="primary" @click="router.push('/user/orders')">我的订单</el-button>
             <el-button text @click="router.push('/user/profile')">个人中心</el-button>
+            <span class="username-display">{{ authStore.user?.username }}</span>
             <el-button type="danger" size="small" @click="handleLogout">退出登录</el-button>
           </div>
         </div>
@@ -332,6 +333,7 @@ onMounted(() => {
 .order-page {
   height: 100vh;
   background-color: #f5f5f5;
+  overflow-y: scroll;
 }
 
 .header {
@@ -361,7 +363,20 @@ onMounted(() => {
 .nav-menu {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 30px;
+}
+
+.nav-menu .el-button {
+  min-width: 80px;
+  justify-content: center;
+}
+
+.username-display {
+  color: #67C23A;
+  font-weight: 500;
+  font-size: 14px;
+  min-width: 80px;
+  text-align: center;
 }
 
 .main {
