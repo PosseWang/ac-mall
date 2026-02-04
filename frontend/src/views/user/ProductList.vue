@@ -355,7 +355,7 @@ const queryParams = reactive({
   limit: 12,
   category: '',
   search: '',
-  sort: 'created_at_desc',
+  sort: 'created_at_desc', // 排序方式：字段_方向
   status: 'active' // 只显示已上架商品
 })
 
@@ -368,7 +368,14 @@ const loadProducts = async () => {
   loading.value = true
   try {
     const params = { ...queryParams }
-    
+
+    // 解析排序参数：格式为 "字段_方向"
+    if (params.sort) {
+      const [sortField, sortOrder] = params.sort.split('_')
+      params.sort = sortField
+      params.order = sortOrder || 'desc'
+    }
+
     const res = await getProducts(params)
     products.value = res.data.products
     total.value = res.data.total

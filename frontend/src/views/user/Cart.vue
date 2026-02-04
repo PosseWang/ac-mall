@@ -83,12 +83,9 @@
 
                   <div class="item-info">
                     <h3 class="item-name">{{ item.product_name }}</h3>
+                    <span class="item-points-text">{{ item.points }} 积分</span>
                     <el-tag v-if="!item.is_available" type="danger" size="small">商品已下架</el-tag>
                     <el-tag v-else-if="!item.is_stock_enough" type="warning" size="small">库存不足</el-tag>
-                  </div>
-
-                  <div class="item-points">
-                    <span class="points-text">{{ item.points }} 积分</span>
                   </div>
 
                   <div class="item-quantity">
@@ -533,6 +530,12 @@ onMounted(async () => {
   font-weight: 500;
 }
 
+.item-points-text {
+  font-size: 14px;
+  color: #909399;
+  font-weight: normal;
+}
+
 .subtotal-text {
   color: #F56C6C;
   font-size: 16px;
@@ -593,7 +596,7 @@ onMounted(async () => {
 
 .cart-item {
   display: grid;
-  grid-template-columns: auto 100px 1fr auto auto auto auto;
+  grid-template-columns: auto 100px 1fr auto auto auto;
   gap: 15px;
   align-items: center;
   padding: 15px;
