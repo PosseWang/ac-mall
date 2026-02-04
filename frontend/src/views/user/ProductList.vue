@@ -178,7 +178,7 @@
     <el-dialog
       v-model="detailVisible"
       :title="currentProduct?.name"
-      width="800px"
+      width="750px"
       class="product-detail-dialog"
     >
       <div v-if="currentProduct" class="product-detail">
@@ -187,7 +187,7 @@
           <div class="layer-left">
             <el-image
               :src="currentProduct.image_url || '/placeholder.png'"
-              fit="contain"
+              fit="cover"
             >
               <template #error>
                 <div class="image-slot-large">
@@ -205,7 +205,7 @@
               <span>积分</span>
             </div>
 
-            <el-descriptions class="detail-info" :column="1" border size="small">
+            <el-descriptions class="detail-info" :column="2" border size="small">
               <el-descriptions-item label="分类">
                 {{ currentProduct.category_name }}
               </el-descriptions-item>
@@ -773,7 +773,7 @@ onMounted(() => {
 /* 第一层：左边图片、右边商品信息和描述 */
 .detail-layer-1 {
   align-items: stretch;
-  height: 320px;
+  height: 240px;
 }
 
 .detail-layer-1 .layer-left {
@@ -806,7 +806,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 10px;
+  padding: 6px 10px;
   background-color: #FEF0F0;
   border-radius: 6px;
   flex: 0 0 auto;
@@ -891,6 +891,7 @@ onMounted(() => {
   margin-bottom: 10px;
   padding-bottom: 8px;
   border-bottom: 1px solid #eee;
+  flex: 0 0 auto;
 }
 
 .rating-display {
@@ -905,9 +906,28 @@ onMounted(() => {
 }
 
 .reviews-list {
-  max-height: 150px;
+  max-height: 120px;
   overflow-y: auto;
-  flex: 1;
+}
+
+/* 空状态样式 */
+.reviews-list :deep(.el-empty) {
+  padding: 5px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.reviews-list :deep(.el-empty__image) {
+  width: 40px;
+  height: 40px;
+}
+
+.reviews-list :deep(.el-empty__description) {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 5px;
 }
 
 .review-item {

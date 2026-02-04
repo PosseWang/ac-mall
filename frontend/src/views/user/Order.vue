@@ -551,6 +551,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 15px;
+  margin-left: auto;
 }
 
 /* 通用文本样式 */

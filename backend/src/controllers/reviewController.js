@@ -70,11 +70,11 @@ exports.createReview = async (req, res, next) => {
       return Response.badRequest(res, '评价内容不能为空');
     }
 
-    // 检查用户是否购买过该商品
+    // 检查用户是否购买过该商品且订单已完成
     const hasPurchased = await database.get(
       `SELECT o.id FROM orders o
        INNER JOIN order_items oi ON o.id = oi.order_id
-       WHERE o.user_id = ? AND oi.product_id = ? AND o.status IN ('completed', 'shipped')
+       WHERE o.user_id = ? AND oi.product_id = ? AND o.status = 'completed'
        LIMIT 1`,
       [userId, product_id]
     );
