@@ -205,7 +205,7 @@
                       {{ row.province }} {{ row.city }} {{ row.district }} {{ row.detail }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="is_default" label="默认" width="80" align="center">
+                  <el-table-column label="默认" width="80" align="center">
                     <template #default="{ row }">
                       <el-tag v-if="row.is_default" type="success" size="small">默认</el-tag>
                     </template>
@@ -449,7 +449,22 @@ const addressRules = {
     { required: true, message: '请输入联系电话', trigger: 'blur' },
     { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: 'blur' }
   ],
-  region: [{ required: true, message: '请选择地区', trigger: 'change' }],
+  region: [
+    {
+      type: 'array',
+      required: true,
+      min: 2,
+      message: '请选择地区信息',
+      trigger: 'change',
+      validator: (_rule, value, callback) => {
+        if (!value || value.length < 2) {
+          callback(new Error('请选择地区信息'))
+        } else {
+          callback()
+        }
+      }
+    }
+  ],
   detail: [{ required: true, message: '请输入详细地址', trigger: 'blur' }]
 }
 
@@ -638,7 +653,7 @@ const showAddressDialog = (address = null) => {
       city: address.city,
       district: address.district,
       detail: address.detail,
-      is_default: address.is_default
+      is_default: !!address.is_default  // 转换为布尔值
     })
   } else {
     addressFormRef.value?.resetFields()
@@ -662,15 +677,33 @@ const handleSaveAddress = async () => {
   await addressFormRef.value.validate(async (valid) => {
     if (!valid) return
 
-    const [province, city, district] = addressForm.region
+    // 检查地区是否已选择
+    if (!addressForm.region || addressForm.region.length < 2) {
+      ElMessage.error('请选择地区信息')
+      return
+    }
+
+    // 处理 2 级（直辖市）或 3 级（普通省份）地区
+    let province, city, district
+    if (addressForm.region.length === 2) {
+      // 直辖市：[北京市, 朝阳区]
+      province = addressForm.region[0]
+      city = addressForm.region[0]
+      district = addressForm.region[1]
+    } else {
+      // 普通省份：[广东省, 广州市, 天河区]
+      ;[province, city, district] = addressForm.region
+    }
+
+    // 确保所有字段都有值
     const data = {
-      receiver_name: addressForm.receiver_name,
-      phone: addressForm.phone,
-      province,
-      city,
-      district,
-      detail: addressForm.detail,
-      is_default: addressForm.is_default
+      receiver_name: addressForm.receiver_name?.trim(),
+      phone: addressForm.phone?.trim(),
+      province: province || '',
+      city: city || '',
+      district: district || '',
+      detail: addressForm.detail?.trim(),
+      is_default: addressForm.is_default ? 1 : 0
     }
 
     try {

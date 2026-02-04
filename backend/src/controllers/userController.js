@@ -173,7 +173,13 @@ exports.getAddresses = async (req, res, next) => {
       [userId]
     );
 
-    Response.success(res, addresses);
+    // 将 is_default 转换为布尔值
+    const processedAddresses = addresses.map(addr => ({
+      ...addr,
+      is_default: !!addr.is_default
+    }));
+
+    Response.success(res, processedAddresses);
   } catch (error) {
     console.error('Get addresses error:', error);
     next(error);
@@ -244,6 +250,11 @@ exports.createAddress = async (req, res, next) => {
       'SELECT * FROM addresses WHERE id = ?',
       [result.lastID]
     );
+
+    // 将 is_default 转换为布尔值
+    if (address) {
+      address.is_default = !!address.is_default;
+    }
 
     Response.success(res, address, '收货地址添加成功', 201);
   } catch (error) {
@@ -337,6 +348,11 @@ exports.updateAddress = async (req, res, next) => {
       'SELECT * FROM addresses WHERE id = ?',
       [id]
     );
+
+    // 将 is_default 转换为布尔值
+    if (updatedAddress) {
+      updatedAddress.is_default = !!updatedAddress.is_default;
+    }
 
     Response.success(res, updatedAddress, '收货地址更新成功');
   } catch (error) {
