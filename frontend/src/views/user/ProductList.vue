@@ -4,27 +4,19 @@
       <!-- 顶部导航栏 -->
       <el-header class="header">
         <div class="header-content">
-          <div class="logo">
+          <div class="logo" @click="router.push('/')">
             <el-icon :size="24"><ShoppingBag /></el-icon>
             <span>企业福利商城</span>
           </div>
-          <div class="user-info">
-            <el-text>用户：{{ authStore.user?.username }}</el-text>
-            <el-tag type="warning" effect="dark">
-              <el-icon><Coin /></el-icon>
-              积分：{{ authStore.user?.points }}
-            </el-tag>
-            <el-badge :value="cartStore.itemCount" :hidden="cartStore.itemCount === 0" type="danger">
-              <el-button type="primary" @click="router.push('/user/cart')">
-                <el-icon><ShoppingCart /></el-icon>
-                购物车
-              </el-button>
-            </el-badge>
-            <el-button @click="router.push('/user/orders')">我的订单</el-button>
-            <el-button @click="router.push('/user/profile')">个人中心</el-button>
-            <el-button type="danger" size="small" @click="handleLogout">
-              退出登录
+          <div class="nav-menu">
+            <el-button text type="primary" @click="router.push('/user/products')">商品列表</el-button>
+            <el-button text @click="router.push('/user/cart')">
+              购物车
+              <el-badge :value="cartStore.itemCount" :hidden="cartStore.itemCount === 0" />
             </el-button>
+            <el-button text @click="router.push('/user/orders')">我的订单</el-button>
+            <el-button text @click="router.push('/user/profile')">个人中心</el-button>
+            <el-button type="danger" size="small" @click="handleLogout">退出登录</el-button>
           </div>
         </div>
       </el-header>
@@ -584,8 +576,9 @@ onMounted(() => {
 
 <style scoped>
 .product-list {
-  min-height: 100vh;
+  height: 100vh;
   background-color: #f5f5f5;
+  overflow-y: scroll;
 }
 
 .header {
@@ -598,6 +591,8 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin: 0 auto;
+  padding: 0 20px;
 }
 
 .logo {
@@ -606,10 +601,11 @@ onMounted(() => {
   gap: 10px;
   font-size: 20px;
   font-weight: bold;
-  color: #409EFF;
+  color: #67C23A;
+  cursor: pointer;
 }
 
-.user-info {
+.nav-menu {
   display: flex;
   align-items: center;
   gap: 15px;
