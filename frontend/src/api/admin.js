@@ -4,6 +4,15 @@ import request from '@/utils/request'
  * 管理员API
  */
 
+// 创建用户
+export const createUser = (data) => {
+  return request({
+    url: '/admin/users',
+    method: 'post',
+    data
+  })
+}
+
 // 获取用户列表
 export const getUsers = (params) => {
   return request({
@@ -18,6 +27,15 @@ export const getUserById = (id) => {
   return request({
     url: `/admin/users/${id}`,
     method: 'get'
+  })
+}
+
+// 更新用户信息
+export const updateUser = (id, data) => {
+  return request({
+    url: `/admin/users/${id}`,
+    method: 'put',
+    data
   })
 }
 

@@ -1,5 +1,88 @@
 const database = require('../config/database');
+const bcrypt = require('bcrypt');
 const Response = require('../utils/response');
+
+/**
+ * 创建用户
+ */
+exports.createUser = async (req, res, next) => {
+  try {
+    const { username, email, phone, password, role = 'user', initial_points = 0 } = req.body;
+
+    // 验证必填字段
+    if (!username || !email || !password) {
+      return Response.badRequest(res, '用户名、邮箱和密码为必填项');
+    }
+
+    // 验证用户名是否已存在
+    const existingUser = await database.get(
+      'SELECT id FROM users WHERE username = ?',
+      [username]
+    );
+
+    if (existingUser) {
+      return Response.badRequest(res, '用户名已存在');
+    }
+
+    // 验证邮箱是否已存在
+    const existingEmail = await database.get(
+      'SELECT id FROM users WHERE email = ?',
+      [email]
+    );
+
+    if (existingEmail) {
+      return Response.badRequest(res, '邮箱已被使用');
+    }
+
+    // 验证手机号（如果提供）
+    if (phone) {
+      const existingPhone = await database.get(
+        'SELECT id FROM users WHERE phone = ?',
+        [phone]
+      );
+
+      if (existingPhone) {
+        return Response.badRequest(res, '手机号已被使用');
+      }
+    }
+
+    // 验证角色
+    if (role !== 'user' && role !== 'admin') {
+      return Response.badRequest(res, '无效的用户角色');
+    }
+
+    // 加密密码
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // 创建用户
+    const result = await database.run(
+      `INSERT INTO users (username, email, phone, password, role, points, status)
+       VALUES (?, ?, ?, ?, ?, ?, 'active')`,
+      [username, email, phone || null, hashedPassword, role, initial_points]
+    );
+
+    // 如果有初始积分，记录积分历史
+    if (initial_points > 0) {
+      await database.run(
+        `INSERT INTO point_history (user_id, type, points, balance, source)
+         VALUES (?, 'admin_add', ?, ?, '管理员初始赠送')`,
+        [result.lastID, initial_points, initial_points]
+      );
+    }
+
+    Response.success(res, {
+      id: result.lastID,
+      username,
+      email,
+      phone,
+      role,
+      points: initial_points
+    }, '用户创建成功', 201);
+  } catch (error) {
+    console.error('Create user error:', error);
+    next(error);
+  }
+};
 
 /**
  * 获取用户列表（分页、搜索）
@@ -98,6 +181,109 @@ exports.getUserById = async (req, res, next) => {
     });
   } catch (error) {
     console.error('Get user detail error:', error);
+    next(error);
+  }
+};
+
+/**
+ * 更新用户信息
+ */
+exports.updateUser = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { username, email, phone, role } = req.body;
+
+    // 检查用户是否存在
+    const user = await database.get('SELECT * FROM users WHERE id = ?', [id]);
+    if (!user) {
+      return Response.notFound(res, '用户不存在');
+    }
+
+    // 不能修改自己的角色
+    if (req.user.id === parseInt(id) && role !== user.role) {
+      return Response.badRequest(res, '不能修改自己的角色');
+    }
+
+    // 如果要修改用户名，检查是否已存在
+    if (username && username !== user.username) {
+      const existingUser = await database.get(
+        'SELECT id FROM users WHERE username = ? AND id != ?',
+        [username, id]
+      );
+      if (existingUser) {
+        return Response.badRequest(res, '用户名已存在');
+      }
+    }
+
+    // 如果要修改邮箱，检查是否已存在
+    if (email && email !== user.email) {
+      const existingEmail = await database.get(
+        'SELECT id FROM users WHERE email = ? AND id != ?',
+        [email, id]
+      );
+      if (existingEmail) {
+        return Response.badRequest(res, '邮箱已被使用');
+      }
+    }
+
+    // 如果要修改手机号，检查是否已存在
+    if (phone && phone !== user.phone) {
+      const existingPhone = await database.get(
+        'SELECT id FROM users WHERE phone = ? AND id != ?',
+        [phone, id]
+      );
+      if (existingPhone) {
+        return Response.badRequest(res, '手机号已被使用');
+      }
+    }
+
+    // 验证角色
+    if (role && role !== 'user' && role !== 'admin') {
+      return Response.badRequest(res, '无效的用户角色');
+    }
+
+    // 构建更新字段
+    const updates = [];
+    const values = [];
+
+    if (username) {
+      updates.push('username = ?');
+      values.push(username);
+    }
+    if (email) {
+      updates.push('email = ?');
+      values.push(email);
+    }
+    if (phone !== undefined) {
+      updates.push('phone = ?');
+      values.push(phone || null);
+    }
+    if (role) {
+      updates.push('role = ?');
+      values.push(role);
+    }
+
+    if (updates.length === 0) {
+      return Response.badRequest(res, '没有要更新的字段');
+    }
+
+    updates.push('updated_at = CURRENT_TIMESTAMP');
+    values.push(id);
+
+    await database.run(
+      `UPDATE users SET ${updates.join(', ')} WHERE id = ?`,
+      values
+    );
+
+    // 获取更新后的用户信息
+    const updatedUser = await database.get(
+      'SELECT id, username, email, phone, role, points, status FROM users WHERE id = ?',
+      [id]
+    );
+
+    Response.success(res, updatedUser, '用户信息更新成功');
+  } catch (error) {
+    console.error('Update user error:', error);
     next(error);
   }
 };

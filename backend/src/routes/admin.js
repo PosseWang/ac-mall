@@ -9,8 +9,10 @@ router.use(auth);
 router.use(adminAuth);
 
 // 用户管理路由
+router.post('/users', adminController.createUser);
 router.get('/users', adminController.getUsers);
 router.get('/users/:id', adminController.getUserById);
+router.put('/users/:id', adminController.updateUser);
 router.put('/users/:id/points', adminController.adjustUserPoints);
 router.put('/users/:id/status', adminController.updateUserStatus);
 router.delete('/users/:id', adminController.deleteUser);

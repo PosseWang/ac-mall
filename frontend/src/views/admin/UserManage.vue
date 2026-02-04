@@ -55,6 +55,13 @@
               搜索
             </el-button>
             <el-button @click="handleReset">重置</el-button>
+
+            <div style="flex: 1"></div>
+
+            <el-button type="primary" @click="handleShowAddUser">
+              <el-icon><Plus /></el-icon>
+              添加用户
+            </el-button>
           </div>
 
           <!-- 用户统计 -->
@@ -96,10 +103,13 @@
                 {{ formatDate(row.created_at) }}
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="280">
+            <el-table-column label="操作" width="300">
               <template #default="{ row }">
                 <el-button size="small" @click="handleViewDetail(row)">
                   查看详情
+                </el-button>
+                <el-button size="small" type="primary" @click="handleEditUser(row)">
+                  编辑
                 </el-button>
                 <el-button size="small" type="warning" @click="handleAdjustPoints(row)">
                   调整积分
@@ -257,6 +267,119 @@
         <el-button type="primary" @click="handleConfirmAdjustPoints">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 添加用户对话框 -->
+    <el-dialog
+      v-model="addUserDialogVisible"
+      title="添加用户"
+      width="500px"
+    >
+      <el-form :model="addUserForm" :rules="addUserRules" ref="addUserFormRef" label-width="100px">
+        <el-form-item label="用户名" prop="username">
+          <el-input
+            v-model="addUserForm.username"
+            placeholder="请输入用户名"
+            maxlength="20"
+            show-word-limit
+          />
+        </el-form-item>
+        <el-form-item label="邮箱" prop="email">
+          <el-input
+            v-model="addUserForm.email"
+            placeholder="请输入邮箱"
+            type="email"
+          />
+        </el-form-item>
+        <el-form-item label="手机号" prop="phone">
+          <el-input
+            v-model="addUserForm.phone"
+            placeholder="选填"
+            maxlength="11"
+          />
+        </el-form-item>
+        <el-form-item label="密码" prop="password">
+          <el-input
+            v-model="addUserForm.password"
+            type="password"
+            placeholder="请输入密码（至少6位）"
+            show-password
+            maxlength="20"
+          />
+        </el-form-item>
+        <el-form-item label="确认密码" prop="confirmPassword">
+          <el-input
+            v-model="addUserForm.confirmPassword"
+            type="password"
+            placeholder="请再次输入密码"
+            show-password
+          />
+        </el-form-item>
+        <el-form-item label="用户角色" prop="role">
+          <el-radio-group v-model="addUserForm.role">
+            <el-radio value="user">普通用户</el-radio>
+            <el-radio value="admin">管理员</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="初始积分" prop="initial_points">
+          <el-input-number
+            v-model="addUserForm.initial_points"
+            :min="0"
+            :max="10000"
+            :step="10"
+          />
+          <el-text type="info" size="small">可选，赠送新用户的初始积分</el-text>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="addUserDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleConfirmAddUser">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 编辑用户对话框 -->
+    <el-dialog
+      v-model="editUserDialogVisible"
+      title="编辑用户"
+      width="500px"
+    >
+      <el-form :model="editUserForm" :rules="editUserRules" ref="editUserFormRef" label-width="100px">
+        <el-form-item label="用户ID">
+          <el-text>{{ editUserForm.id }}</el-text>
+        </el-form-item>
+        <el-form-item label="用户名" prop="username">
+          <el-input
+            v-model="editUserForm.username"
+            placeholder="请输入用户名"
+            maxlength="20"
+            show-word-limit
+          />
+        </el-form-item>
+        <el-form-item label="邮箱" prop="email">
+          <el-input
+            v-model="editUserForm.email"
+            placeholder="请输入邮箱"
+            type="email"
+          />
+        </el-form-item>
+        <el-form-item label="手机号" prop="phone">
+          <el-input
+            v-model="editUserForm.phone"
+            placeholder="选填"
+            maxlength="11"
+          />
+        </el-form-item>
+        <el-form-item label="用户角色" prop="role">
+          <el-radio-group v-model="editUserForm.role">
+            <el-radio value="user">普通用户</el-radio>
+            <el-radio value="admin">管理员</el-radio>
+          </el-radio-group>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editUserDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleConfirmEditUser">确定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -267,13 +390,16 @@ import { useAuthStore } from '@/stores/auth'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Setting,
-  Search
+  Search,
+  Plus
 } from '@element-plus/icons-vue'
 import {
   getUsers,
   getUserById,
   adjustUserPoints,
-  updateUserStatus
+  updateUserStatus,
+  updateUser,
+  createUser
 } from '@/api/admin'
 import { getStatistics } from '@/api/admin'
 
@@ -316,6 +442,83 @@ const pointsForm = reactive({
   points: 0,
   reason: ''
 })
+
+// 添加用户
+const addUserDialogVisible = ref(false)
+const addUserFormRef = ref(null)
+const addUserForm = reactive({
+  username: '',
+  email: '',
+  phone: '',
+  password: '',
+  confirmPassword: '',
+  role: 'user',
+  initial_points: 0
+})
+
+// 表单验证规则
+const addUserRules = {
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { min: 2, max: 20, message: '用户名长度在 2 到 20 个字符', trigger: 'blur' }
+  ],
+  email: [
+    { required: true, message: '请输入邮箱', trigger: 'blur' },
+    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
+  ],
+  phone: [
+    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: 'blur' }
+  ],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, max: 20, message: '密码长度在 6 到 20 个字符', trigger: 'blur' }
+  ],
+  confirmPassword: [
+    { required: true, message: '请再次输入密码', trigger: 'blur' },
+    {
+      validator: (rule, value, callback) => {
+        if (value !== addUserForm.password) {
+          callback(new Error('两次输入的密码不一致'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'blur'
+    }
+  ],
+  role: [
+    { required: true, message: '请选择用户角色', trigger: 'change' }
+  ]
+}
+
+// 编辑用户
+const editUserDialogVisible = ref(false)
+const editUserFormRef = ref(null)
+const editUserForm = reactive({
+  id: null,
+  username: '',
+  email: '',
+  phone: '',
+  role: 'user'
+})
+
+// 编辑用户表单验证规则
+const editUserRules = {
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { min: 2, max: 20, message: '用户名长度在 2 到 20 个字符', trigger: 'blur' }
+  ],
+  email: [
+    { required: true, message: '请输入邮箱', trigger: 'blur' },
+    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
+  ],
+  phone: [
+    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: 'blur' }
+  ],
+  role: [
+    { required: true, message: '请选择用户角色', trigger: 'change' }
+  ]
+}
 
 // 积分类型映射
 const pointsTypeMap = {
@@ -410,6 +613,42 @@ const handleViewDetail = async (user) => {
   }
 }
 
+// 编辑用户
+const handleEditUser = (user) => {
+  editUserForm.id = user.id
+  editUserForm.username = user.username
+  editUserForm.email = user.email
+  editUserForm.phone = user.phone || ''
+  editUserForm.role = user.role
+  // 清除验证
+  editUserFormRef.value?.clearValidate()
+  editUserDialogVisible.value = true
+}
+
+// 确认编辑用户
+const handleConfirmEditUser = async () => {
+  try {
+    // 验证表单
+    await editUserFormRef.value.validate()
+
+    const { id, ...userData } = editUserForm
+
+    await updateUser(id, userData)
+
+    ElMessage.success('用户信息更新成功')
+    editUserDialogVisible.value = false
+
+    // 重新加载数据
+    loadUsers()
+    loadStatistics()
+  } catch (error) {
+    if (error !== false) {
+      console.error('更新用户失败:', error)
+      ElMessage.error(error.response?.data?.message || '更新用户失败')
+    }
+  }
+}
+
 // 调整积分
 const handleAdjustPoints = (user) => {
   pointsForm.user = user
@@ -472,6 +711,45 @@ const handleToggleStatus = async (user) => {
     loadStatistics()
   } catch (error) {
     // 取消操作
+  }
+}
+
+// 显示添加用户对话框
+const handleShowAddUser = () => {
+  // 重置表单
+  addUserForm.username = ''
+  addUserForm.email = ''
+  addUserForm.phone = ''
+  addUserForm.password = ''
+  addUserForm.confirmPassword = ''
+  addUserForm.role = 'user'
+  addUserForm.initial_points = 0
+  // 清除验证
+  addUserFormRef.value?.clearValidate()
+  addUserDialogVisible.value = true
+}
+
+// 确认添加用户
+const handleConfirmAddUser = async () => {
+  try {
+    // 验证表单
+    await addUserFormRef.value.validate()
+
+    const { confirmPassword, ...userData } = addUserForm
+
+    await createUser(userData)
+
+    ElMessage.success('用户创建成功')
+    addUserDialogVisible.value = false
+
+    // 重新加载数据
+    loadUsers()
+    loadStatistics()
+  } catch (error) {
+    if (error !== false) { // 排除表单验证失败的情况
+      console.error('创建用户失败:', error)
+      ElMessage.error(error.response?.data?.message || '创建用户失败')
+    }
   }
 }
 
